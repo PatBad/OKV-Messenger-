@@ -76,6 +76,37 @@ test('filters and search narrow the list, and the counts follow the search', () 
   assert.equal(capped.more, true);
 });
 
+const drop = (name, kind, n, createdAt, extra = {}) => ({ v: 1, type: 'drop', id: `drop-${n}`, from: 'clinical', author: 'Sipho', file: att(name, kind, n), host: 'PC-2', createdAt, ...extra });
+
+test('Drop box files are listed with chat media, newest first, marked as from the Drop box', () => {
+  const drops = [drop('Lab results.pdf', 'file', 5, NOW - 1.5 * DAY), drop('Wound.jpg', 'image', 6, NOW - 30 * 60000)];
+  const { items, counts } = listMedia(sample(), { now: NOW, drops });
+  assert.deepEqual(items.map((i) => i.name), ['Wound.jpg', 'Bella scan.jpg', 'Rota.xlsx', 'Lab results.pdf', 'GIF', 'Estimate.pdf', 'x-ray.png']);
+  assert.deepEqual(counts, { all: 7, images: 4, files: 3 });
+  const wound = items.find((i) => i.name === 'Wound.jpg');
+  assert.deepEqual([wound.source, wound.dropId, wound.messageId, wound.author, wound.w], ['drop', 'drop-6', null, 'Sipho', 640]);
+  assert.equal(items.find((i) => i.name === 'Rota.xlsx').source, 'chat');
+  assert.deepEqual(listMedia(sample(), { now: NOW, drops, filter: 'images' }).items.map((i) => i.name), ['Wound.jpg', 'Bella scan.jpg', 'GIF', 'x-ray.png']);
+  assert.deepEqual(listMedia(sample(), { now: NOW, drops, filter: 'files' }).items.map((i) => i.name), ['Rota.xlsx', 'Lab results.pdf', 'Estimate.pdf']);
+});
+
+test('Drop box files are searchable, never marked archived, and carry their load state', () => {
+  const drops = [drop('Lab results.pdf', 'file', 5, NOW - 10 * DAY), drop('Wound.jpg', 'image', 6, NOW - DAY)];
+  const { items } = listMedia(sample(), {
+    now: NOW,
+    retentionDays: 7,
+    drops,
+    hasFile: (h) => h !== att('Wound.jpg', 'image', 6).hash,
+    loadState: () => 'loading',
+  });
+  const byName = Object.fromEntries(items.map((i) => [i.name, i]));
+  assert.equal(byName['Lab results.pdf'].archived, false, 'the Drop box keeps its own, longer time');
+  assert.equal(byName['Wound.jpg'].present, false);
+  assert.equal(byName['Wound.jpg'].load, 'loading');
+  assert.deepEqual(listMedia(sample(), { now: NOW, drops, search: 'sipho' }).items.map((i) => i.name), ['Wound.jpg', 'Lab results.pdf']);
+  assert.deepEqual(listMedia(sample(), { now: NOW, drops, search: 'lab' }).items.map((i) => i.name), ['Lab results.pdf']);
+});
+
 test('the export lists attachment names', () => {
   const messages = sample().filter((m) => m.attachments);
   const csv = toCsv(messages, { label: (id) => id });

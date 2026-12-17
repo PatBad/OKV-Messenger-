@@ -1779,10 +1779,11 @@ ipcMain.handle('save-file', async (_e, { hash, name } = {}) => {
   return { path: chosen.filePath };
 });
 
-// The Media tab: images, files and GIFs from messages still on the board.
+// The Media tab: images, files and GIFs from messages still on the board, and the files in the Drop box.
 ipcMain.handle('media-list', (_e, opts = {}) =>
   listMedia(store.sorted, {
     isRemoved,
+    drops: drops.all().filter((r) => !drops.removal(r)),
     hasFile: (hash) => files.has(hash),
     hasGif: (hash) => gifs.has(hash),
     loadState: (hash) => (network ? network.blobState(hash) : null),

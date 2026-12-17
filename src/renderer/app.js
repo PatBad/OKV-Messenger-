@@ -1887,12 +1887,14 @@ async function saveAttachment(a) {
 // --- the picture viewer ---
 
 /** Opens a picture large. `file` is the attachment (absent for a GIF), `message` the message it came from. */
-function openViewer({ src, file, message }) {
-  state.viewing = { file, message };
+function openViewer({ src, file, message, fromDrop = false }) {
+  state.viewing = { file, message, fromDrop };
   el.viewerImg.src = src;
   const who = `${deptLabel(message.from)}${message.author ? ` · ${message.author}` : ''} · ${whenLabel(message.createdAt)}`;
   el.viewerTitle.textContent = file ? `${file.name} · ${formatSize(file.size)} · ${who}` : `GIF · ${who}`;
-  el.viewerShow.hidden = !message.id;
+  // From Media, a picture can go back to where it was shared: its message, or the Drop box.
+  el.viewerShow.textContent = fromDrop ? 'Show in Drop box' : 'Show in chat';
+  el.viewerShow.hidden = !message.id && !fromDrop;
   el.viewerSave.hidden = !file;
   el.viewerOpen.hidden = !file;
   el.viewer.hidden = false;
@@ -1912,8 +1914,10 @@ el.viewerSave.addEventListener('click', () => state.viewing && state.viewing.fil
 el.viewerOpen.addEventListener('click', () => state.viewing && state.viewing.file && openAttachment(state.viewing.file));
 el.viewerShow.addEventListener('click', () => {
   const id = state.viewing && state.viewing.message.id;
+  const fromDrop = state.viewing && state.viewing.fromDrop;
   closeViewer();
-  if (id) showMessageInChat(id);
+  if (fromDrop) showScreen('dropbox');
+  else if (id) showMessageInChat(id);
 });
 
 /** Goes to the Messages tab and scrolls to a message (for "Show in chat" from Media). */
@@ -1945,7 +1949,7 @@ function renderMedia() {
     b.querySelector('.count').textContent = counts[b.dataset.mfilter];
     b.setAttribute('aria-selected', String(b.dataset.mfilter === state.mediaFilter));
   }
-  el.mediaNote.textContent = `Files and images shared in chat are kept here for ${state.attachRetention} days, then archived automatically (they stay in the archive folder and in backups).`;
+  el.mediaNote.textContent = `Files and images shared in chat are kept here for ${state.attachRetention} days, then archived automatically (they stay in the archive folder and in backups). Files in the Drop box stay for ${state.dropRetention} days, or until someone takes them out.`;
 
   const isPicture = (x) => x.kind === 'image' || x.kind === 'gif';
   const pictures = items.filter(isPicture);
@@ -1957,7 +1961,7 @@ function renderMedia() {
         'div',
         { class: 'empty' },
         h('strong', null, state.mediaSearch ? 'No matches' : 'Nothing shared yet'),
-        state.mediaSearch ? `No files or images match “${state.mediaSearch}”.` : 'Images and files you attach to messages (the paperclip, or paste or drop them) appear here.',
+        state.mediaSearch ? `No files or images match “${state.mediaSearch}”.` : 'Images and files you attach to messages (the paperclip, or paste or drop them), or put in the Drop box, appear here.',
       ),
     );
   }
@@ -1975,21 +1979,26 @@ function mediaWho(x) {
   return `${deptLabel(x.from)}${x.author ? ` · ${x.author}` : ''} · ${whenLabel(x.createdAt)}`;
 }
 
+/** The small "Drop box" label on things in Media that came from the Drop box rather than the chat. */
+const dropTag = (x) => (x.source === 'drop' ? h('span', { class: 'media-tag' }, 'Drop box') : null);
+
 function mediaTile(x) {
+  const fromDrop = x.source === 'drop';
   const message = { id: x.messageId, from: x.from, author: x.author, createdAt: x.createdAt };
   const src = x.kind === 'gif' ? `okv-gif://${x.hash}` : `okv-file://${x.hash}`;
   if (!x.present && !x.archived) {
     if (x.load === 'failed') {
       return h('div', { class: 'media-tile is-missing pic-failed', title: mediaWho(x) }, h('span', null, 'Couldn’t load'), retryChip(x.hash));
     }
-    return h('div', { class: 'media-tile is-missing pic-loading', role: 'status', 'aria-label': `${x.kind === 'gif' ? 'GIF' : 'Image'} is loading`, title: mediaWho(x) }, h('span', { class: 'pic-spinner', 'aria-hidden': 'true' }), h('span', null, 'On its way…'));
+    return h('div', { class: 'media-tile is-missing pic-loading', role: 'status', 'aria-label': `${x.kind === 'gif' ? 'GIF' : 'Image'} is loading`, title: mediaWho(x) }, h('span', { class: 'pic-spinner', 'aria-hidden': 'true' }), h('span', null, 'On its way…'), dropTag(x));
   }
   if (!x.present) return h('div', { class: 'media-tile is-missing', title: mediaWho(x) }, 'Archived');
   const file = x.kind === 'gif' ? undefined : { hash: x.hash, name: x.name, size: x.size };
   return h(
     'button',
-    { type: 'button', class: 'media-tile', title: `${x.name} · ${mediaWho(x)}`, onclick: () => openViewer({ src, file, message }) },
+    { type: 'button', class: 'media-tile', title: `${x.name} · ${fromDrop ? 'Drop box · ' : ''}${mediaWho(x)}`, onclick: () => openViewer({ src, file, message, fromDrop }) },
     h('img', { src, alt: x.name, draggable: 'false' }),
+    dropTag(x),
     h('span', { class: 'media-tile-cap' }, mediaWho(x)),
   );
 }
@@ -2002,14 +2011,16 @@ function mediaRow(x) {
     'div',
     { class: ['att-file', 'media-row', !x.present && 'is-missing', !x.present && !x.archived && !failed && 'pic-loading', failed && 'pic-failed'] },
     h('span', { class: 'att-icon' }, fileLabel(x.name)),
-    h('div', { class: 'att-meta' }, h('span', { class: 'att-name', title: x.name }, x.name), h('small', null, `${note} · ${mediaWho(x)}`)),
+    h('div', { class: 'att-meta' }, h('span', { class: 'att-name', title: x.name }, x.name), h('small', null, dropTag(x), `${note} · ${mediaWho(x)}`)),
     h(
       'div',
       { class: 'att-actions' },
       x.present ? h('button', { type: 'button', class: 'chip', onclick: () => openAttachment(a) }, 'Open') : null,
       x.present ? h('button', { type: 'button', class: 'chip', onclick: () => saveAttachment(a) }, 'Save a copy') : null,
       failed ? retryChip(x.hash) : null,
-      h('button', { type: 'button', class: 'chip is-quiet', onclick: () => showMessageInChat(x.messageId) }, 'Show in chat'),
+      x.source === 'drop'
+        ? h('button', { type: 'button', class: 'chip is-quiet', onclick: () => showScreen('dropbox') }, 'Show in Drop box')
+        : h('button', { type: 'button', class: 'chip is-quiet', onclick: () => showMessageInChat(x.messageId) }, 'Show in chat'),
     ),
   );
 }
@@ -3181,6 +3192,7 @@ okv.onRemindersChanged(({ alert }) => {
 
 // Another computer put a file in the Drop box, or took one out.
 okv.onDropsChanged(({ fresh = [] }) => {
+  if (state.screen === 'media') refreshMedia(); // Media lists the Drop box files too (looking there doesn't count as seeing them)
   if (state.screen === 'dropbox') {
     refreshDrops();
     if (state.expanded) okv.markDropsSeen();
