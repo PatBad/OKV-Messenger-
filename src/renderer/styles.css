@@ -2622,6 +2622,34 @@ button.msg-quote:hover {
   opacity: 1;
 }
 
+/* "Drop box" on things in Media that came from the Drop box rather than the chat */
+.media-tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 15px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.media-tile .media-tag {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  margin: 0;
+  background: rgba(0, 0, 0, 0.6);
+  border-color: transparent;
+  color: #fff;
+}
+
 .media-files {
   display: flex;
   flex-direction: column;
