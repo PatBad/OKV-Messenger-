@@ -32,7 +32,7 @@ const el = {
   list: $('list'),
   jump: $('jump'),
   compose: $('compose'),
-  to: $('to'),
+  toRow: $('to-row'),
   author: $('author'),
   urgent: $('urgent'),
   text: $('text'),
@@ -115,6 +115,7 @@ const el = {
   remDue: $('rem-due'),
   remError: $('rem-error'),
   badgeMedications: $('badge-medications'),
+  tabMedications: $('tab-medications'),
   medications: $('screen-medications'),
   medFilters: $('med-filters'),
   medClear: $('med-clear'),
@@ -180,6 +181,9 @@ const state = {
   // Days the user has opened or closed (dayKey -> open). Otherwise only today is open.
   dayOpen: new Map(),
   reactionChoices: [],
+  hasMedications: true, // false for clinics whose brand turns the Medications tab off
+  dayStartMinutes: 0, // when the board's day starts, in minutes after midnight (brand "dayStartsAt")
+  to: 'all', // who the message being written goes to: 'all' or a department id
   section: 'board', // which of 'board' / 'reminders' / 'medications' / 'media' the panel shows
   remFilter: 'for-us',
   reminderList: [],
@@ -222,21 +226,16 @@ const fullFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyl
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 const dayYearFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 
-function dayKey(ts) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
+// A clinic's "day" can start later than midnight (brand "dayStartsAt", e.g. 08:00 for an after-hours clinic),
+// so a night shift stays under one banner. See days.js.
+const dayKey = (ts) => Days.dayKey(ts, state.dayStartMinutes);
 
 function dayLabel(ts) {
-  const d = new Date(ts);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const that = new Date(d);
-  that.setHours(0, 0, 0, 0);
-  const days = Math.round((today - that) / 86400000);
+  const days = Days.daysAgo(ts, Date.now(), state.dayStartMinutes);
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
-  return d.getFullYear() === today.getFullYear() ? dayFmt.format(d) : dayYearFmt.format(d);
+  const d = new Date(Days.dayStart(ts, state.dayStartMinutes));
+  return d.getFullYear() === new Date().getFullYear() ? dayFmt.format(d) : dayYearFmt.format(d);
 }
 
 // Static, trusted SVG markup for small icons.
@@ -512,6 +511,7 @@ function renderHeader() {
 // ---------- Screens ----------
 
 function showScreen(name) {
+  if (name === 'medications' && !state.hasMedications) name = 'board';
   state.screen = name;
   const section = name === 'board' || name === 'reminders' || name === 'medications' || name === 'media';
   if (section) state.section = name;
@@ -790,14 +790,8 @@ function groupByDay(messages) {
   return groups;
 }
 
-/** Local midnight-to-midnight bounds of the day containing `ts`. */
-function dayBounds(ts) {
-  const d = new Date(ts);
-  return {
-    start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(),
-    end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(),
-  };
-}
+/** The bounds of the day containing `ts` (midnight to midnight, unless the clinic's day starts later). */
+const dayBounds = (ts) => Days.dayBounds(ts, state.dayStartMinutes);
 
 /** Today is open and earlier days are folded, unless the user changed it. Searches show everything. */
 function isDayOpen(key) {
@@ -1053,18 +1047,64 @@ el.search.addEventListener('input', () => {
 
 // ---------- Compose ----------
 
+/**
+ * The "To" buttons in a row above the message box: Everyone, then each department. The chosen one is
+ * filled in that department's colour (and the message box takes its colour), so it's hard to miss who
+ * a message is going to.
+ */
 function renderComposeTargets() {
-  const current = el.to.value || 'all';
-  el.to.replaceChildren(
-    h('option', { value: 'all' }, 'Everyone'),
-    ...state.departments.map((d) => h('option', { value: d.id }, d.label)),
+  const options = [{ id: 'all', label: 'Everyone' }, ...state.departments];
+  el.toRow.replaceChildren(
+    h('span', { class: 'to-label', 'aria-hidden': 'true' }, 'To'),
+    ...options.map((d) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          role: 'radio',
+          class: ['to-btn', d.id === 'all' ? 'to-all' : `dept-${d.id}`],
+          'data-to': d.id,
+          title: d.id === 'all' ? 'Send to every department' : `Send to ${d.label} only`,
+          onclick: () => {
+            setTo(d.id);
+            el.text.focus();
+          },
+        },
+        d.label,
+      ),
+    ),
   );
-  el.to.value = current;
+  setTo(options.some((o) => o.id === state.to) ? state.to : 'all');
+}
+
+/** Chooses who the message goes to ('all' or a department id) and highlights that button. */
+function setTo(value) {
+  state.to = value;
+  for (const b of el.toRow.querySelectorAll('.to-btn')) {
+    const on = b.dataset.to === value;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  for (const c of [...el.compose.classList]) if (c.startsWith('dept-')) el.compose.classList.remove(c);
+  if (value !== 'all') el.compose.classList.add(`dept-${value}`);
+  el.compose.classList.toggle('to-dept', value !== 'all');
   updatePlaceholder();
 }
 
+// Arrow keys move between the "To" buttons, as in any group of radio buttons.
+el.toRow.addEventListener('keydown', (e) => {
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (!step) return;
+  const buttons = [...el.toRow.querySelectorAll('.to-btn')];
+  const i = buttons.findIndex((b) => b.dataset.to === state.to);
+  const next = buttons[(i + step + buttons.length) % buttons.length];
+  e.preventDefault();
+  setTo(next.dataset.to);
+  next.focus();
+});
+
 function updatePlaceholder() {
-  el.text.placeholder = state.reply ? 'Write your reply…' : el.to.value === 'all' ? 'Message everyone…' : `Message ${toLabel(el.to.value)}…`;
+  el.text.placeholder = state.reply ? 'Write your reply…' : state.to === 'all' ? 'Message everyone…' : `Message ${toLabel(state.to)}…`;
 }
 
 function setUrgent(value) {
@@ -1598,8 +1638,7 @@ function setReply(m) {
   const isGifOnly = isMediaOnly(m);
   state.reply = { id: m.id, from: m.from, author: m.author, text: isGifOnly ? '' : m.text.replace(/\s+/g, ' ').trim(), gif: Boolean(m.gif) };
   // Reply to whoever sent it; if it was our own message, carry on to whoever we sent it to.
-  el.to.value = m.from !== me ? m.from : m.to;
-  updatePlaceholder();
+  setTo(m.from !== me ? m.from : m.to);
   el.replyWho.textContent = `Replying to ${m.from === me ? 'yourself' : deptLabel(m.from)}${m.author ? ` · ${m.author}` : ''}`;
   el.replySnippet.textContent = state.reply.text || (m.gif ? 'GIF' : m.attachments ? 'Attachment' : '');
   el.replyBar.hidden = false;
@@ -2392,7 +2431,6 @@ document.addEventListener('drop', (e) => {
   if (state.expanded && state.screen === 'board') addFiles(e.dataTransfer.files);
 });
 
-el.to.addEventListener('change', updatePlaceholder);
 el.urgent.addEventListener('click', () => setUrgent(!state.urgent));
 el.text.addEventListener('input', () => {
   autoGrow();
@@ -2417,7 +2455,7 @@ el.compose.addEventListener('submit', async (e) => {
   updateSendState();
   try {
     await okv.sendMessage({
-      to: el.to.value,
+      to: state.to,
       text,
       urgent: state.urgent,
       author: el.author.value,
@@ -3247,6 +3285,8 @@ async function init() {
   Object.assign(state, {
     productName: (s.brand && s.brand.productName) || state.productName,
     hasSchedule: Boolean(s.appointments && s.appointments.enabled),
+    hasMedications: !(s.medications && s.medications.enabled === false),
+    dayStartMinutes: s.dayStartMinutes || 0,
     departments: s.departments,
     reactionChoices: s.reactions || [],
     gifMaxBytes: s.gifMaxBytes || state.gifMaxBytes,
@@ -3273,6 +3313,7 @@ async function init() {
     newSince: s.lastReadAt,
   });
   el.openSchedule.hidden = !state.hasSchedule;
+  el.tabMedications.hidden = !state.hasMedications;
   el.version.textContent = s.version;
   el.host.textContent = s.host;
   el.author.value = s.settings.author || '';

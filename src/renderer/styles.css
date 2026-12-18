@@ -1093,6 +1093,86 @@ body.is-collapsed .panel {
   color: var(--bg);
 }
 
+/* "To": a row of buttons above the message box. The chosen one is filled in its department's colour. */
+.to-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.to-label {
+  flex: none;
+  padding: 0 1px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.to-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.to-btn.to-all {
+  --dept: var(--primary);
+}
+
+.to-btn:not(.to-all)::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--dept);
+  vertical-align: 1px;
+}
+
+.to-btn:hover {
+  border-color: var(--dept);
+  background: color-mix(in srgb, var(--dept) 10%, var(--surface));
+}
+
+.to-btn[aria-checked='true'] {
+  border-color: var(--dept);
+  background: var(--dept);
+  color: var(--bg);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dept) 30%, transparent);
+}
+
+.to-btn.to-all[aria-checked='true'] {
+  color: var(--on-primary);
+}
+
+.to-btn[aria-checked='true']::before {
+  background: var(--bg);
+}
+
+.to-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+/* A message for one department: the box takes that department's colour too (urgent's red still wins). */
+.compose.to-dept textarea,
+.compose.to-dept textarea:focus {
+  border-color: var(--dept);
+  box-shadow: inset 3px 0 0 var(--dept);
+}
+
 .compose-row {
   display: flex;
   align-items: flex-end;
@@ -1119,7 +1199,8 @@ body.is-collapsed .panel {
   background: var(--bg);
 }
 
-.compose.is-urgent textarea {
+.compose.is-urgent textarea,
+.compose.is-urgent.to-dept textarea {
   border-color: var(--urgent);
 }
 

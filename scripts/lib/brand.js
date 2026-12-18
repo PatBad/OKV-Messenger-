@@ -81,7 +81,15 @@ function validateBrand(b, folderName) {
     need(q && str(q.text) && typeof q.urgent === 'boolean', 'each quick message needs text and urgent (true/false)');
     need(q && (q.to === 'all' || ids.has(q.to)), `quick message "${q && q.text}" is addressed to an unknown department`);
   }
-  need(ids.has(b.medicationAlertDept), 'medicationAlertDept must be one of the department ids');
+  // Optional: "medications": false hides the Medications tab (repeat-script requests) for clinics that don't use it.
+  need(b.medications === undefined || typeof b.medications === 'boolean', 'medications must be true or false');
+  if (b.medications !== false) need(ids.has(b.medicationAlertDept), 'medicationAlertDept must be one of the department ids');
+
+  // Optional: when the board's "day" starts, e.g. "08:00" for an after-hours clinic so a night shift isn't split at midnight.
+  if (b.dayStartsAt !== undefined) {
+    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(typeof b.dayStartsAt === 'string' ? b.dayStartsAt : '');
+    need(m && Number(m[2]) % 5 === 0, 'dayStartsAt must be a time like 08:00 (a multiple of 5 minutes)');
+  }
 
   // Optional: the appointment schedule window. A brand without this block has no schedule at all.
   if (b.appointments !== undefined) {

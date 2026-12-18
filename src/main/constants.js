@@ -64,7 +64,13 @@ const NETWORK = {
 
 // Medication requests (clients phoning in for repeat scripts / chronic medication). Reception logs them;
 // the department below is alerted when a new one arrives, and whoever ticks one off notifies the department that logged it.
-const MEDICATION_ALERT_DEPT = brand.medicationAlertDept;
+// A brand with "medications": false has no Medications tab at all (no badges, no chimes).
+const MEDICATIONS_ENABLED = brand.medications !== false;
+const MEDICATION_ALERT_DEPT = MEDICATIONS_ENABLED ? brand.medicationAlertDept : null;
+
+// When the board's "day" begins, in minutes after midnight (brand.json "dayStartsAt"; midnight if not set).
+// An after-hours clinic starts it at 08:00 so a night shift stays under one day banner.
+const DAY_START_MINUTES = brand.dayStartsAt ? Number(brand.dayStartsAt.slice(0, 2)) * 60 + Number(brand.dayStartsAt.slice(3, 5)) : 0;
 
 // The appointment schedule: a whiteboard of today's (or any day's) appointments in a few columns, e.g. consulting rooms.
 // Only brands with an "appointments" block in brand.json have one; for the others this is null and nothing is shown.
@@ -125,7 +131,9 @@ module.exports = {
   EDIT_WINDOW_MS,
   DEFAULT_QUICK_MESSAGES,
   MAX_QUICK_MESSAGES,
+  MEDICATIONS_ENABLED,
   MEDICATION_ALERT_DEPT,
+  DAY_START_MINUTES,
   APPOINTMENTS,
   APPT_COLUMN_IDS,
   APPT_COLORS,
