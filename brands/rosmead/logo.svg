@@ -1,12 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <!-- Stand-in logo until the TAH Rosmead artwork arrives: replace this file, then regenerate the icons (see README). -->
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2b4fa8"/>
-      <stop offset="1" stop-color="#172554"/>
-    </linearGradient>
-  </defs>
-  <circle cx="128" cy="128" r="128" fill="url(#bg)"/>
-  <text x="128" y="138" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="84" fill="#ffffff" letter-spacing="2">TAH</text>
-  <text x="128" y="182" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="600" font-size="28" fill="#c7d2fe" letter-spacing="3">ROSMEAD</text>
+  <!-- TAH Rosmead: orange T, paw-print A and H on navy, "ROSMEAD" underneath (redrawn from the clinic's logo). -->
+  <circle cx="128" cy="128" r="128" fill="#012169"/>
+  <g transform="translate(15.3 40) scale(1.15)">
+    <g fill="none" stroke="#fc4c02" stroke-width="12.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 39.5H59M41 39.5V89.5"/>
+      <path d="M134.5 39.5V89.5M172.5 39.5V89.5M134.5 64H172.5"/>
+      <path d="M70 89L73 76.5H109L112 89"/>
+    </g>
+    <g fill="#ffffff">
+      <ellipse cx="84.5" cy="41" rx="5.4" ry="7.3"/>
+      <ellipse cx="98.5" cy="41" rx="5.4" ry="7.3"/>
+      <ellipse cx="74.5" cy="52.5" rx="4.9" ry="6.4" transform="rotate(-25 74.5 52.5)"/>
+      <ellipse cx="108.5" cy="52.5" rx="4.9" ry="6.4" transform="rotate(25 108.5 52.5)"/>
+      <path d="M91.5 51.5C96 51.5 100.5 56.5 102 61.5C103.2 65.5 100.5 67.5 97 66.4C95 65.8 93.2 64.4 91.5 64.4C89.8 64.4 88 65.8 86 66.4C82.5 67.5 79.8 65.5 81 61.5C82.5 56.5 87 51.5 91.5 51.5Z"/>
+    </g>
+  </g>
+  <text x="128" y="190" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="25" fill="#ffffff" letter-spacing="2.5">ROSMEAD</text>
 </svg>

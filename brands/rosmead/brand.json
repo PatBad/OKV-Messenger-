@@ -18,16 +18,16 @@
   },
   "theme": {
     "light": {
-      "primary": "#1e3a8a",
-      "primaryHover": "#172554",
-      "primarySoft": "#e0e7ff",
+      "primary": "#012169",
+      "primaryHover": "#00174d",
+      "primarySoft": "#e6eaf5",
       "onPrimary": "#ffffff"
     },
     "dark": {
-      "primary": "#a5b4fc",
-      "primaryHover": "#c7d2fe",
-      "primarySoft": "#1e1b4b",
-      "onPrimary": "#0f172a"
+      "primary": "#9db0ff",
+      "primaryHover": "#bccaff",
+      "primarySoft": "#0d1a44",
+      "onPrimary": "#021036"
     }
   },
   "departments": [
