@@ -66,7 +66,7 @@
         <button type="button" role="tab" data-section="reminders">
           Reminders <span id="badge-reminders" class="sec-badge" hidden></span>
         </button>
-        <button type="button" role="tab" data-section="medications">
+        <button id="tab-medications" type="button" role="tab" data-section="medications">
           <span class="tab-long">Medications</span><span class="tab-short">Meds</span>
           <span id="badge-medications" class="sec-badge" hidden></span>
         </button>
@@ -140,10 +140,6 @@
             </button>
           </div>
           <div class="compose-meta">
-            <label class="pill-select">
-              <span>To</span>
-              <select id="to" aria-label="Send to"></select>
-            </label>
             <input id="author" class="author" type="text" maxlength="40" placeholder="Your name" aria-label="Your name (optional)" spellcheck="false" />
             <button id="urgent" class="urgent-toggle" type="button" aria-pressed="false" title="Mark as urgent">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5"/><path d="M12 16.5v.01"/><path d="M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
@@ -158,6 +154,8 @@
             </button>
           </div>
           <div id="attach-list" class="attach-list" hidden></div>
+          <!-- Who the message goes to: one button per department, the chosen one filled in its colour -->
+          <div id="to-row" class="to-row" role="radiogroup" aria-label="Send to"></div>
           <div class="compose-row">
             <button id="attach-btn" class="attach-btn" type="button" title="Attach files or images (you can also paste or drop them)" aria-label="Attach files or images">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11.5-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.7 8.6a1.7 1.7 0 0 1-2.3-2.3l7.9-7.9"/></svg>
@@ -379,6 +377,7 @@
       <div class="rh rh-sw" data-edge="sw"></div>
     </div>
 
+    <script src="days.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

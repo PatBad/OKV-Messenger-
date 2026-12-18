@@ -1,0 +1,51 @@
+{
+  "id": "rosmead",
+  "packageName": "rosmead-messenger",
+  "productName": "Rosmead Messenger",
+  "shortName": "Rosmead",
+  "organisation": "TAH Rosmead",
+  "description": "Always-on-top message board for sharing messages between departments of the clinic.",
+  "appId": "com.tahrosmead.messenger",
+  "network": {
+    "appId": "rosmead-messenger",
+    "udpPort": 41254,
+    "tcpPorts": [41255, 41256, 41257, 41258, 41259]
+  },
+  "update": {
+    "owner": "PatBad",
+    "repo": "OKV-Messenger-",
+    "channel": "rosmead"
+  },
+  "theme": {
+    "light": {
+      "primary": "#012169",
+      "primaryHover": "#00174d",
+      "primarySoft": "#e6eaf5",
+      "onPrimary": "#ffffff"
+    },
+    "dark": {
+      "primary": "#9db0ff",
+      "primaryHover": "#bccaff",
+      "primarySoft": "#0d1a44",
+      "onPrimary": "#021036"
+    }
+  },
+  "departments": [
+    { "id": "reception", "label": "Reception", "hint": "Front desk & client care", "color": "#2563eb", "colorDark": "#60a5fa" },
+    { "id": "vets", "label": "Vets", "hint": "Veterinarians", "color": "#0d9488", "colorDark": "#2dd4bf" },
+    { "id": "nurses", "label": "Nurses", "hint": "Nurses & animal care", "color": "#db2777", "colorDark": "#f472b6" },
+    { "id": "admin", "label": "Admin", "hint": "Practice management & accounts", "color": "#7c3aed", "colorDark": "#a78bfa" }
+  ],
+  "quickMessages": [
+    { "text": "Emergency on its way in", "to": "all", "urgent": true },
+    { "text": "Crash / CPR", "to": "all", "urgent": true },
+    { "text": "Need a hand in treatment", "to": "nurses", "urgent": true },
+    { "text": "Client waiting in reception", "to": "vets", "urgent": false },
+    { "text": "Lab results are back", "to": "vets", "urgent": false },
+    { "text": "Estimate needs approval", "to": "reception", "urgent": false },
+    { "text": "Deposit / payment needed", "to": "reception", "urgent": false },
+    { "text": "Call me when you have a minute", "to": "all", "urgent": false }
+  ],
+  "medications": false,
+  "dayStartsAt": "08:00"
+}

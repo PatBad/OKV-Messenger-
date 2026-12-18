@@ -17,12 +17,15 @@ const {
   EDIT_WINDOW_MS,
   DEFAULT_QUICK_MESSAGES,
   MAX_QUICK_MESSAGES,
+  MEDICATIONS_ENABLED,
   MEDICATION_ALERT_DEPT,
+  DAY_START_MINUTES,
   APPOINTMENTS,
   APPT_COLUMN_IDS,
   APPT_COLORS,
   LIMITS,
 } = require('./constants');
+const Days = require('../renderer/days');
 const brand = require('./brand');
 const { Config } = require('./config');
 const { AppointmentLog, sanitizeDetails: sanitizeApptDetails, validDay: validApptDay } = require('./appointments');
@@ -828,6 +831,7 @@ function medicationSummary() {
   let requests = 0;
   let completed = 0;
   let messages = 0;
+  if (!MEDICATIONS_ENABLED) return { open, requests, completed, messages };
   for (const m of medications.all()) {
     const s = medications.status(m);
     if (!s) {
@@ -846,6 +850,7 @@ function medicationSummary() {
 }
 
 function onMedicationsAdded(added) {
+  if (!MEDICATIONS_ENABLED) return;
   const department = config.get('department');
   const since = config.get('firstRunAt');
   const requests = added.filter((r) => r.type === 'med' && !r.local && department === MEDICATION_ALERT_DEPT && r.createdAt >= since);
@@ -1151,6 +1156,8 @@ ipcMain.handle('get-state', () => ({
   host: HOST,
   brand: { productName: brand.productName },
   appointments: { enabled: Boolean(APPOINTMENTS) },
+  medications: { enabled: MEDICATIONS_ENABLED },
+  dayStartMinutes: DAY_START_MINUTES,
   departments: DEPARTMENTS,
   reactions: REACTIONS,
   gifPlaceholder: GIF_PLACEHOLDER,
@@ -1373,6 +1380,7 @@ ipcMain.handle('medications-list', (_e, { view } = {}) => {
 });
 
 ipcMain.handle('medication-add', (_e, input = {}) => {
+  if (!MEDICATIONS_ENABLED) throw new Error('Medication requests are not used here');
   const department = config.get('department');
   if (!department) throw new Error('Choose a department first');
   const [record] = medications.add(
@@ -1854,8 +1862,7 @@ ipcMain.handle('delete-day', (_e, opts = {}) => {
 // Deletes every message from before today (local time), in the current tab and
 // search. Returns the ids deleted, for Undo.
 ipcMain.handle('delete-prior-days', (_e, opts = {}) => {
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfToday = Days.dayStart(Date.now(), DAY_START_MINUTES);
   const { messages } = store.query({
     ...queryFilters(opts),
     before: { createdAt: startOfToday, id: '' },

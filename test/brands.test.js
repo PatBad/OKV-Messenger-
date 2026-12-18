@@ -134,3 +134,41 @@ test('mistakes in a brand\'s appointments block are reported', () => {
   assert.ok(withAppointments((a) => (a.dayEnd = '25:00')).some((e) => /dayEnd/.test(e)));
   assert.deepEqual(withAppointments((a) => (a.dayEnd = '24:00')), [], 'midnight is allowed as the end of the day');
 });
+
+test('the rosmead brand: four departments, no schedule, no medications, and a day that starts at 08:00', () => {
+  const b = brandLib.loadBrand('rosmead');
+  assert.equal(b.productName, 'Rosmead Messenger');
+  assert.equal(brandLib.updateFileName(b), 'rosmead.yml');
+  assert.deepEqual(
+    b.departments.map((d) => d.id),
+    ['reception', 'vets', 'nurses', 'admin'],
+  );
+  assert.equal(b.appointments, undefined);
+  assert.equal(b.medications, false);
+  assert.equal(b.dayStartsAt, '08:00');
+});
+
+test('optional brand settings: medications can be turned off, and dayStartsAt must be a time', () => {
+  const check = (change) => {
+    const b = okv();
+    change(b);
+    return problems(b);
+  };
+  // With medications off, no department needs to be alerted about them.
+  assert.deepEqual(
+    check((b) => {
+      b.medications = false;
+      delete b.medicationAlertDept;
+    }),
+    [],
+  );
+  assert.ok(check((b) => (b.medications = 'no')).some((e) => /medications must be/.test(e)));
+  assert.ok(check((b) => delete b.medicationAlertDept).some((e) => /medicationAlertDept/.test(e)));
+  assert.deepEqual(
+    check((b) => (b.dayStartsAt = '08:00')),
+    [],
+  );
+  for (const bad of ['8:00', '24:00', '08:03', 480]) {
+    assert.ok(check((b) => (b.dayStartsAt = bad)).some((e) => /dayStartsAt/.test(e)), String(bad));
+  }
+});
